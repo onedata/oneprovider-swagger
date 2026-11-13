@@ -236,10 +236,11 @@ description: |
   ### File access and management
   The API provides capabilities for:
     - browsing files in spaces and directories,
-    - creating and deleting files as well as updating their content
+    - creating and deleting files as well as updating their content,
     - querying for file attributes, such as 'mode' file permissions and updating them,
     - managing custom file metadata (extended attributes, JSON, RDF),
-    - manual registration of files for imported storage backends.
+    - manual registration of files for imported storage backends,
+    - getting size statistics of directories.
 
   More information can be found [here](#section/Overview/Data-management-basics).
 
@@ -507,10 +508,11 @@ x-bash-codegen-description: |
   ### File access and management
   The API provides capabilities for:
     - browsing files in spaces and directories,
-    - creating and deleting files as well as updating their content
+    - creating and deleting files as well as updating their content,
     - querying for file attributes, such as 'mode' file permissions and updating them,
     - managing custom file metadata (extended attributes, JSON, RDF),
-    - miscellaneous operations related to file management.
+    - manual registration of files for imported storage backends,
+    - getting size statistics of directories.
 
   More information can be found [here](#section/Overview/Data-management-basics).
 
