@@ -1,10 +1,19 @@
 type: object
-description: Technical information about error.
+description: >-
+  Technical information about error. A key holds `null` when its value is
+  unknown.
 properties:
   timestamp:
-    type: integer
-    format: int64
-    description: Timestamp in milliseconds.
+    type: string
+    format: date-time
+    description: |
+      When the error was raised, in one of three forms:
+
+      - text, ISO 8601 in UTC to the millisecond, such as
+        "2025-11-11T15:05:17.032Z";
+      - a number, milliseconds since the Unix epoch, in an unrecognized
+        error from a service older than 26.0, passed on as it came;
+      - `null`, when the time is unknown.
   serviceReleaseVersion:
     type: string
     description: Release version of a product, for example "25.2".
