@@ -12,6 +12,8 @@ put:
     given in the `id` parameter (see the parameter description for details).
     If the parent path does not exist and `create_parents` flag is set to true,
     the operation will attempt to create intermediate parent directories.
+    They get the default permissions of a directory, `775`: the permissions
+    given in `posixPermissions` apply only to the file at the end of the path.
     
     If the file already exists, the operation fails with an error.
 
@@ -31,6 +33,8 @@ put:
     given in the `id` parameter (see the parameter description for details).
     If the parent path does not exist and `create_parents` flag is set to true,
     the operation will attempt to create intermediate parent directories.
+    They get the default permissions of a directory, `775`: the permissions
+    given in `posixPermissions` apply only to the file at the end of the path.
     
     If the file already exists, the operation fails with an error.
 
@@ -157,14 +161,21 @@ put:
       default: REG
     - name: posixPermissions
       in: query
-      description: POSIX file permissions in decimal format.
+      description: >
+        POSIX permissions of the file or directory at the end of the path, in
+        octal notation with or without a leading zero, from `0` to `1777`
+        (e.g. `0755`). Defaults to `664` for a regular file and `775` for a
+        directory. Has no effect on links, but an invalid value still fails
+        the request.
       required: false
-      type: integer
+      type: string
     - name: mode
       in: query
-      description: (deprecated) POSIX file permissions in decimal format.
+      description: >
+        Deprecated alias of `posixPermissions`, to be removed in 27.0. When
+        both are given, `posixPermissions` takes precedence.
       required: false
-      type: integer
+      type: string
     - name: create_parents
       in: query
       description: Allows to create unexistient directories specified in path parameter.
