@@ -163,8 +163,10 @@ put:
       in: query
       description: >
         POSIX permissions of the file or directory at the end of the path, in
-        octal notation with or without a leading zero, from `0` to `1777`
-        (e.g. `0755`). Defaults to `664` for a regular file and `775` for a
+        octal notation, from `0` to `1777` (e.g. `755`). The sticky bit
+        (`1000`) can be set; the setuid and setgid bits (`4000`, `2000`) are
+        out of range.
+        Defaults to `664` for a regular file and `775` for a
         directory. Has no effect on links, but an invalid value still fails
         the request.
       required: false

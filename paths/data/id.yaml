@@ -254,8 +254,9 @@ put:
       properties:
         posixPermissions:
           description: >
-            New POSIX permissions of the file, in octal notation with or
-            without a leading zero, from `0` to `1777` (e.g. `0755`).
+            New POSIX permissions of the file, in octal notation, from `0` to
+            `1777` (e.g. `755`). The sticky bit (`1000`) can be set; the
+            setuid and setgid bits (`4000`, `2000`) are out of range.
           type: string
         mode:
           description: >
