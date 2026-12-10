@@ -107,6 +107,124 @@ description: |
   ```
 
 
+  ## Errors
+
+  An operation that fails answers with an HTTP status code of 400 or higher
+  and, in most cases, a body that describes the error. The status code says
+  what you can do about the error, and the body's `id` says which error it is.
+  For example, a request for the attributes of a file
+  ([GET /data/{id}](#operation/get_attrs)) whose File Id names a file that
+  doesn't exist gets the status code 404 and this body (`ctx` abridged):
+
+  ```json
+  {
+    "error": {
+      "id": "posix",
+      "details": {
+        "errno": "enoent"
+      },
+      "description": "The operation failed with the POSIX error \"enoent\".",
+      "ctx": {
+        "timestamp": "2025-11-11T15:05:17.032Z",
+        "service": "opw",
+        ...
+      }
+    }
+  }
+  ```
+
+  The fields of `error`:
+
+  * `id` - which error it is.
+  * `description` - what failed and why, in English, with the values of
+    this instance.
+  * `details` - the values of this instance, such as the `errno` above, or
+    the error that caused this one. Its keys depend on the `id`; an error
+    without such values has no `details`.
+  * `hint` - the step for this particular error, when there is one, such as
+    "Free up storage in the space, or ask for a larger support of the space."
+    It's often more specific than the step that the status code suggests.
+  * `ctx` - technical information on where and when the error occurred, such
+    as the service, its version and a timestamp.
+
+  A few errors of an older form, such as `notFound`, have only `id` and
+  `description`.
+
+  ### Recognizing an error
+
+  Recognize an error by its `id`, a `posix` error also by its `details.errno`,
+  and an error that holds its cause, such as a 401, also by the cause's `id`.
+  An `id` doesn't change between releases, and the `id` of a removed error
+  never names another one. The `id`s aren't listed here; the `description`
+  of an error says what it is. The `description`, the `hint` and the status
+  code of an error may change between releases: a client that handles a
+  particular error checks its `id`, and takes from the status code only the
+  kind of step.
+
+  Most status codes are shared by several errors. A missing file, for one, is
+  a `posix` error with `enoent` in some operations and `notFound` in others,
+  both with the status code 404.
+
+  ### What the status code tells you
+
+  Each operation lists the status codes that it usually returns. An operation
+  may also return codes that it doesn't list, such as 401, 409 or 503.
+
+  * 400 Bad Request - the request can't be carried out as it is, most often
+    because of a value that isn't valid. Fix the request.
+  * 401 Unauthorized - Oneprovider couldn't authenticate the request, most
+    often because the access token is missing, not valid, or expired. Send the
+    request again with a valid token. `details.authError`, unless it's
+    `null`, holds the cause, with its own `id` and, for some causes, a
+    `hint`.
+  * 403 Forbidden - the operation isn't allowed: you lack the privilege or the
+    permission that it needs, the data is read-only or protected, or the name
+    is reserved. The same request fails until that changes.
+  * 404 Not Found - the resource doesn't exist. Check its identifier or path,
+    or retry after the resource is created.
+  * 409 Conflict - the request is right, but the state of the system doesn't
+    allow it now. The `id` and the `description`, or the `errno` of a `posix`
+    error, tell which case it is:
+    * the operation needs another state - retry after the state changes;
+    * the resource or the configuration doesn't support the operation, as
+      with `notSupported` - don't retry it on this resource;
+    * a concurrent change got in the way - retry the whole operation;
+    * the resource already exists - don't create it again;
+    * a quota or a limit is reached - retry after space or capacity is freed.
+  * 500 Internal Server Error - the service failed. If the error persists,
+    contact the administrators of the Oneprovider; an `internalServerError`
+    may give a reference to cite, in `details.reference`.
+  * 503 Service Unavailable - the service, or a service that it needs, is out
+    of reach for a while. Retry later, with a backoff.
+
+  Some responses come with no body, such as 405, 406 and 415, when the
+  request's method, `Accept` header or `Content-Type` doesn't fit the path;
+  404, when the path itself doesn't exist; and 416, when the file can't
+  satisfy the request's `Range`. A response to a HEAD request has no body
+  either. A download that fails after its data has started keeps the status
+  code it began with: compare what you received with the response's
+  `Content-Length`, where it has one.
+
+  ### POSIX errors
+
+  Operations on files, and some others, report a POSIX error code as the error
+  `posix`, whose `details.errno` holds the code in lowercase. The `errno`
+  sets the status code and, for 409, the case from the list above:
+
+  | Status code | `errno` |
+  |---|---|
+  | 403 | `eacces`, `eperm`, `erofs` |
+  | 404 | `enoent` |
+  | 409, the operation needs another state | `enotempty`, `ebusy`, `einprogress` |
+  | 409, the resource doesn't support the operation | `enotsup`, `eopnotsupp`, `enosys` |
+  | 409, a concurrent change got in the way | `ecanceled` |
+  | 409, the resource already exists | `eexist` |
+  | 409, a quota or a limit is reached | `enospc`, `edquot` |
+  | 500 | `eio`, `eremoteio`, `euclean`, `ehwpoison`, `estale`, `enokey`, `ekeyrevoked`, `ekeyrejected`, `enomedium`, `emediumtype` |
+  | 503 | `eagain`, `ewouldblock`, `etimedout`, `enetunreach`, `enetdown`, `ehostunreach`, `econnrefused`, `econnreset`, `enotconn`, `ehostdown`, `enonet`, `eshutdown`, `ecomm`, `ekeyexpired` |
+  | 400 | any other, such as `einval` or `enodata` |
+
+
   ## API structure
 
   The API is divided into the following sections:
@@ -118,10 +236,11 @@ description: |
   ### File access and management
   The API provides capabilities for:
     - browsing files in spaces and directories,
-    - creating and deleting files as well as updating their content
+    - creating and deleting files as well as updating their content,
     - querying for file attributes, such as 'mode' file permissions and updating them,
     - managing custom file metadata (extended attributes, JSON, RDF),
-    - manual registration of files for imported storage backends.
+    - manual registration of files for imported storage backends,
+    - getting size statistics of directories.
 
   More information can be found [here](#section/Overview/Data-management-basics).
 
@@ -260,6 +379,124 @@ x-bash-codegen-description: |
   ```
 
 
+  ## Errors
+
+  An operation that fails answers with an HTTP status code of 400 or higher
+  and, in most cases, a body that describes the error. The status code says
+  what you can do about the error, and the body's `id` says which error it is.
+  For example, a request for the attributes of a file
+  ([GET /data/{id}](#operation/get_attrs)) whose File Id names a file that
+  doesn't exist gets the status code 404 and this body (`ctx` abridged):
+
+  ```json
+  {
+    "error": {
+      "id": "posix",
+      "details": {
+        "errno": "enoent"
+      },
+      "description": "The operation failed with the POSIX error \"enoent\".",
+      "ctx": {
+        "timestamp": "2025-11-11T15:05:17.032Z",
+        "service": "opw",
+        ...
+      }
+    }
+  }
+  ```
+
+  The fields of `error`:
+
+  * `id` - which error it is.
+  * `description` - what failed and why, in English, with the values of
+    this instance.
+  * `details` - the values of this instance, such as the `errno` above, or
+    the error that caused this one. Its keys depend on the `id`; an error
+    without such values has no `details`.
+  * `hint` - the step for this particular error, when there is one, such as
+    "Free up storage in the space, or ask for a larger support of the space."
+    It's often more specific than the step that the status code suggests.
+  * `ctx` - technical information on where and when the error occurred, such
+    as the service, its version and a timestamp.
+
+  A few errors of an older form, such as `notFound`, have only `id` and
+  `description`.
+
+  ### Recognizing an error
+
+  Recognize an error by its `id`, a `posix` error also by its `details.errno`,
+  and an error that holds its cause, such as a 401, also by the cause's `id`.
+  An `id` doesn't change between releases, and the `id` of a removed error
+  never names another one. The `id`s aren't listed here; the `description`
+  of an error says what it is. The `description`, the `hint` and the status
+  code of an error may change between releases: a client that handles a
+  particular error checks its `id`, and takes from the status code only the
+  kind of step.
+
+  Most status codes are shared by several errors. A missing file, for one, is
+  a `posix` error with `enoent` in some operations and `notFound` in others,
+  both with the status code 404.
+
+  ### What the status code tells you
+
+  Each operation lists the status codes that it usually returns. An operation
+  may also return codes that it doesn't list, such as 401, 409 or 503.
+
+  * 400 Bad Request - the request can't be carried out as it is, most often
+    because of a value that isn't valid. Fix the request.
+  * 401 Unauthorized - Oneprovider couldn't authenticate the request, most
+    often because the access token is missing, not valid, or expired. Send the
+    request again with a valid token. `details.authError`, unless it's
+    `null`, holds the cause, with its own `id` and, for some causes, a
+    `hint`.
+  * 403 Forbidden - the operation isn't allowed: you lack the privilege or the
+    permission that it needs, the data is read-only or protected, or the name
+    is reserved. The same request fails until that changes.
+  * 404 Not Found - the resource doesn't exist. Check its identifier or path,
+    or retry after the resource is created.
+  * 409 Conflict - the request is right, but the state of the system doesn't
+    allow it now. The `id` and the `description`, or the `errno` of a `posix`
+    error, tell which case it is:
+    * the operation needs another state - retry after the state changes;
+    * the resource or the configuration doesn't support the operation, as
+      with `notSupported` - don't retry it on this resource;
+    * a concurrent change got in the way - retry the whole operation;
+    * the resource already exists - don't create it again;
+    * a quota or a limit is reached - retry after space or capacity is freed.
+  * 500 Internal Server Error - the service failed. If the error persists,
+    contact the administrators of the Oneprovider; an `internalServerError`
+    may give a reference to cite, in `details.reference`.
+  * 503 Service Unavailable - the service, or a service that it needs, is out
+    of reach for a while. Retry later, with a backoff.
+
+  Some responses come with no body, such as 405, 406 and 415, when the
+  request's method, `Accept` header or `Content-Type` doesn't fit the path;
+  404, when the path itself doesn't exist; and 416, when the file can't
+  satisfy the request's `Range`. A response to a HEAD request has no body
+  either. A download that fails after its data has started keeps the status
+  code it began with: compare what you received with the response's
+  `Content-Length`, where it has one.
+
+  ### POSIX errors
+
+  Operations on files, and some others, report a POSIX error code as the error
+  `posix`, whose `details.errno` holds the code in lowercase. The `errno`
+  sets the status code and, for 409, the case from the list above:
+
+  | Status code | `errno` |
+  |---|---|
+  | 403 | `eacces`, `eperm`, `erofs` |
+  | 404 | `enoent` |
+  | 409, the operation needs another state | `enotempty`, `ebusy`, `einprogress` |
+  | 409, the resource doesn't support the operation | `enotsup`, `eopnotsupp`, `enosys` |
+  | 409, a concurrent change got in the way | `ecanceled` |
+  | 409, the resource already exists | `eexist` |
+  | 409, a quota or a limit is reached | `enospc`, `edquot` |
+  | 500 | `eio`, `eremoteio`, `euclean`, `ehwpoison`, `estale`, `enokey`, `ekeyrevoked`, `ekeyrejected`, `enomedium`, `emediumtype` |
+  | 503 | `eagain`, `ewouldblock`, `etimedout`, `enetunreach`, `enetdown`, `ehostunreach`, `econnrefused`, `econnreset`, `enotconn`, `ehostdown`, `enonet`, `eshutdown`, `ecomm`, `ekeyexpired` |
+  | 400 | any other, such as `einval` or `enodata` |
+
+
   ## API structure
 
   The API is divided into the following sections:
@@ -271,10 +508,11 @@ x-bash-codegen-description: |
   ### File access and management
   The API provides capabilities for:
     - browsing files in spaces and directories,
-    - creating and deleting files as well as updating their content
+    - creating and deleting files as well as updating their content,
     - querying for file attributes, such as 'mode' file permissions and updating them,
     - managing custom file metadata (extended attributes, JSON, RDF),
-    - miscellaneous operations related to file management.
+    - manual registration of files for imported storage backends,
+    - getting size statistics of directories.
 
   More information can be found [here](#section/Overview/Data-management-basics).
 
