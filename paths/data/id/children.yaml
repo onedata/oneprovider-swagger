@@ -144,14 +144,21 @@ post:
       default: REG
     - name: posixPermissions
       in: query
-      description: POSIX file permissions in decimal format.
+      description: >
+        POSIX permissions of the created file or directory, in octal notation,
+        from `0` to `1777` (for example `755`). The sticky bit (`1000`) can
+        be set; the setuid and setgid bits (`4000`, `2000`) are out of range.
+        Defaults to `664` for a regular file and `775` for a directory. Has no
+        effect on links, but an invalid value still fails the request.
       required: false
-      type: integer
+      type: string
     - name: mode
       in: query
-      description: (deprecated) POSIX file permissions in decimal format.
+      description: >
+        Deprecated alias of `posixPermissions`, to be removed in 27.0. When
+        both are given, `posixPermissions` takes precedence.
       required: false
-      type: integer
+      type: string
     - name: offset
       in: query
       description: > 

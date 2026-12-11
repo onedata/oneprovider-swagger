@@ -253,11 +253,17 @@ put:
       type: object
       properties:
         posixPermissions:
-          description: New POSIX permissions of a file.
+          description: >
+            New POSIX permissions of the file, as a string in octal notation,
+            from `0` to `1777` (for example `"755"`). The sticky bit (`1000`)
+            can be set; the setuid and setgid bits (`4000`, `2000`) are out of
+            range.
           type: string
         mode:
-          description: (deprecated) new POSIX permissions of a file.
+          description: >
+            Deprecated alias of `posixPermissions`, to be removed in 27.0. When
+            both are given, `posixPermissions` takes precedence.
           type: string
   x-code-samples:
   - lang: Shell
-    source: "echo '{\"mode\": \"0777\"}' | oneprovider-rest-cli setAttr id=$FILE_ID -"
+    source: "echo '{\"posixPermissions\": \"0777\"}' | oneprovider-rest-cli setAttr id=$FILE_ID -"

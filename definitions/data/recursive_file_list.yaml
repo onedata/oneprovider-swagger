@@ -20,7 +20,7 @@ example:
       index: g2gDZAAKbGlzdF9pbmRleG0AAAAEbmFtZW0AAAAHdHJlZV9pZA
       type: REG
       activePermissionsType: posix
-      posixPermissions: "511"
+      posixPermissions: "664"
       acl: []
       name: File1.txt@a47b8b7a04b197c6cd99581047b8b7ad
       conflictingName: File1.txt
